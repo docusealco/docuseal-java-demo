@@ -1,0 +1,10 @@
+{
+  "properties": [
+    {
+      "name": "demo.seed",
+      "type": "java.lang.Boolean",
+      "description": "Whether to create the demo accounts at startup if they are missing.",
+      "defaultValue": false
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+/.git/
+/.gitignore
+/.gradle/
+/build/
+/.env*
+/client/node_modules/
+/client/dist/
+/docs/
+/.dockerignore
+/Dockerfile*
+/HELP.md
