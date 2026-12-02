@@ -73,9 +73,8 @@ are stored in PostgreSQL by Spring Session.
 To work on the single-page app itself, also run `API_URL=http://localhost:8080 npm run dev` in `client/`: the
 Vite dev server proxies `/api` to that address. `API_URL` can also be set in `client/.env.local`.
 
-`./gradlew build` compiles, checks the formatting (Spotless with google-java-format; `./gradlew spotlessApply`
-fixes it) and runs the tests. The tests start their own PostgreSQL with Testcontainers, so they need Docker and
-no local database; DocuSeal is replaced by a mock and the settings in `.env` are not used.
+`./gradlew build` compiles and checks the formatting (Spotless with google-java-format; `./gradlew spotlessApply`
+fixes it).
 
 ### Docker
 
