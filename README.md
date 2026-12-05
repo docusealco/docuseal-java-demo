@@ -48,46 +48,9 @@ createdb esignature_java_demo                  # Flyway creates the tables when 
 ./gradlew bootRun --args='--demo.seed=true'    # http://localhost:8080
 ```
 
-The Gradle build packages `client/dist` into the application as static content, so build the client before
-`bootRun` or `build`; the jar from `./gradlew build` then runs on its own with `java -jar`.
-
-`.env` is read by Spring Boot itself (`spring.config.import` in `application.properties`). Real environment
-variables with the same names work too and take precedence, so `.env` is only a convenience for your machine.
-
-`--demo.seed=true` (or `DEMO_SEED=true`) creates the three demo accounts at startup if they are missing. They are
-listed on the sign-in page, all with the password `password`: `northside@example.com`, `lakeshore@example.com`
-and `summit@example.com`. Without them the first visit opens the sign-up page.
-
 The app needs the [webhook](#webhook) to work correctly: without it documents never change their status. On your machine that means running a tunnel.
 
-Uploads are PDF files, up to 10 per request and 50 MB each (`PdfUploads.java` and `spring.servlet.multipart.*`).
-The files are streamed to DocuSeal, not held in memory (`DocusealClient.java`). The body of every other request is
-limited to 1 MB (`RequestBodyLimitFilter.java`).
-
-The API is used only by the single-page app on the same origin, which sends no CSRF token, so Spring Security's
-token check is turned off (`SecurityConfiguration.java`). What protects the session instead is its `SameSite=Lax`
-cookie and `CrossSiteRequestFilter.java`, which refuses a `POST`, `PUT`, `PATCH` or `DELETE` that a browser sends
-from another site (`Sec-Fetch-Site`, or `Origin` compared with the host of the request) with `403`. Behind a
-reverse proxy the host comes from the `X-Forwarded-*` headers (`server.forward-headers-strategy=native`).
-Everything under `/api` needs a signed-in account unless `SecurityConfiguration.java` lists it as public. Sessions
-are stored in PostgreSQL by Spring Session.
-
-To work on the single-page app itself, also run `API_URL=http://localhost:8080 npm run dev` in `client/`: the
-Vite dev server proxies `/api` to that address. `API_URL` can also be set in `client/.env.local`.
-
-`./gradlew build` compiles and checks the formatting (Spotless with google-java-format; `./gradlew spotlessApply`
-fixes it).
-
-### Docker
-
-```sh
-docker build -t esignature-java-demo .
-docker run --env-file .env -p 8080:8080 esignature-java-demo                      # applies the migrations, then starts
-docker run --env-file .env -e DEMO_SEED=true -p 8080:8080 esignature-java-demo    # also creates the demo accounts
-```
-
-The image builds the single-page app and packages it into the application. `SPRING_DATASOURCE_URL` must be
-reachable from inside the container, and `SERVER_PORT` in `.env` must match the published port.
+`--demo.seed=true` creates three demo accounts (password `password`).
 
 ## Configuration
 
@@ -100,8 +63,6 @@ reachable from inside the container, and `SERVER_PORT` in `.env` must match the 
 | `DOCUSEAL_WEBHOOK_HMAC_SECRET` | Optional. Signing secret (`whsec_...`) of the webhook, used to verify the `X-Docuseal-Signature` header |
 | `SPRING_DATASOURCE_URL` | JDBC URL of the PostgreSQL database. Default: `jdbc:postgresql://localhost:5432/esignature_java_demo` |
 | `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD` | Database user and password, when the database needs them |
-| `SERVER_PORT` | Port the server listens on. Default: `8080` |
-| `DEMO_SEED` | `true` creates the demo accounts at startup. Default: `false` |
 
 | Environment | `DOCUSEAL_HOST` | API key |
 |---|---|---|
@@ -109,10 +70,7 @@ reachable from inside the container, and `SERVER_PORT` in `.env` must match the 
 | EU | `docuseal.eu` | https://console.docuseal.eu/api |
 | On-Premises | `docuseal.yourdomain.com` | `https://docuseal.yourdomain.com/settings/api` |
 
-The API URL and the embed and form URLs are derived from `DOCUSEAL_HOST` (`DocusealProperties.java`). All
-DocuSeal calls and the embed tokens are in `DocusealClient.java` and the webhook check in `WebhookVerifier.java`,
-both in the `com.docuseal.esignature.docuseal` package; the webhook itself is received in
-`document/WebhookController.java`.
+The API URL and the embed and form URLs are derived from `DOCUSEAL_HOST` (`DocusealProperties.java`).
 
 ### Webhook
 
@@ -130,12 +88,6 @@ In the DocuSeal console add a webhook for the `form.viewed`, `form.started`, `fo
 
 Each secret that is set is verified. Both are optional: webhooks only change records matched by the random
 `external_id` the app assigns to each submitter, which isn't guessable, but setting a secret is still recommended.
-
-## API
-
-The single-page app talks to the server through one typed client, `client/src/api/client.ts`, built on
-[`openapi-fetch`](https://openapi-ts.dev/openapi-fetch/). The request and response types are in
-`client/src/api/schema.d.ts`; update them together with the server when an endpoint changes.
 
 ## Documentation
 
